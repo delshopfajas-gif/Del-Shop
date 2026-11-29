@@ -1,0 +1,290 @@
+const WHATSAPP_NUMBER = "50370000000";
+
+const SLIDES = [
+  {
+    mode: "logo",
+    img: "img/41.jpg",
+    phrase: ""
+  }
+];
+
+const CATEGORIES = [];
+
+let slideIdx = 0;
+let modalSlideIdx = 0;
+let activeCat = "todos";
+let activeSize = "todas";
+let currentProd = null;
+let selectedSz = "S";
+let qty = 1;
+let cart = [];
+
+function getProductImages(prod) {
+  if (!prod) return [];
+  if (Array.isArray(prod.gallery) && prod.gallery.length) return prod.gallery;
+  return prod.image ? [prod.image] : [];
+}
+
+function renderModalCarousel() {
+  const imgs = getProductImages(currentProd);
+  if (!imgs.length) return;
+
+  modalSlideIdx = ((modalSlideIdx % imgs.length) + imgs.length) % imgs.length;
+  const imgEl = document.getElementById("mImg");
+  const prevBtn = document.getElementById("mPrevBtn");
+  const nextBtn = document.getElementById("mNextBtn");
+  const dotsEl = document.getElementById("mDots");
+  const thumbsEl = document.getElementById("mThumbs");
+
+  if (imgEl) {
+    imgEl.src = imgs[modalSlideIdx];
+    imgEl.alt = `${currentProd.name} - foto ${modalSlideIdx + 1}`;
+  }
+
+  const multiple = imgs.length > 1;
+  if (prevBtn) prevBtn.style.display = multiple ? "inline-flex" : "none";
+  if (nextBtn) nextBtn.style.display = multiple ? "inline-flex" : "none";
+
+  if (dotsEl) {
+    dotsEl.innerHTML = multiple
+      ? imgs.map((_, i) => `<button type="button" class="modal-dot ${i === modalSlideIdx ? "active" : ""}" onclick="setModalSlide(${i})" aria-label="Foto ${i + 1}"></button>`).join("")
+      : "";
+  }
+
+  if (thumbsEl) {
+    thumbsEl.innerHTML = multiple
+      ? imgs.map((src, i) => `<button type="button" class="modal-thumb ${i === modalSlideIdx ? "active" : ""}" onclick="setModalSlide(${i})" aria-label="Miniatura ${i + 1}"><img src="${src}" alt="" /></button>`).join("")
+      : "";
+  }
+}
+
+function setModalSlide(idx) {
+  modalSlideIdx = idx;
+  renderModalCarousel();
+}
+
+function moveModalSlide(delta) {
+  modalSlideIdx += delta;
+  renderModalCarousel();
+}
+
+function goSlide(idx) {
+  if (!SLIDES.length) return;
+  slideIdx = (idx + SLIDES.length) % SLIDES.length;
+  const s = SLIDES[slideIdx];
+  const carouselEl = document.getElementById("heroCarousel");
+  const boxEl = document.getElementById("heroSlideBox");
+  const logoEl = document.getElementById("heroBannerImg");
+  const phraseEl = document.getElementById("heroPhrase");
+
+  if (!carouselEl || !boxEl || !logoEl || !phraseEl) return;
+
+  if (s.mode === "logo") {
+    carouselEl.classList.remove("slide-fajas");
+    logoEl.style.display = "block";
+    if (s.img) logoEl.src = s.img;
+    phraseEl.style.display = "none";
+  } else {
+    carouselEl.classList.add("slide-fajas");
+    logoEl.style.display = "none";
+    phraseEl.style.display = "block";
+    phraseEl.textContent = s.phrase;
+  }
+
+  boxEl.classList.remove("slide-fade");
+  void boxEl.offsetWidth;
+  boxEl.classList.add("slide-fade");
+
+  document.querySelectorAll("#carouselDots .carousel-dot").forEach((dot, i) => {
+    dot.classList.toggle("active", i === slideIdx);
+  });
+}
+
+function renderCategories() {
+  const sec = document.getElementById("catsSection");
+  if (!CATEGORIES.length) {
+    sec.innerHTML = "";
+    return;
+  }
+  sec.innerHTML = `
+    <div class="section-heading">Categorías</div>
+    <div class="cat-boxes">
+      ${CATEGORIES.map(c => `
+        <button type="button" class="cat-box ${activeCat === c.slug ? "active" : ""}" onclick="filterCat('${c.slug}')">
+          ${c.label}
+        </button>
+      `).join("")}
+    </div>
+  `;
+}
+
+function filterCat(slug) {
+  activeCat = slug;
+  renderCategories();
+  renderProducts();
+}
+
+function filterSize(sz, btn) {
+  activeSize = sz;
+  document.querySelectorAll("#sizeFilterBar .size-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderProducts();
+}
+
+function resetAll() {
+  activeCat = "todos";
+  activeSize = "todas";
+  document.querySelectorAll("#sizeFilterBar .size-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+  renderCategories();
+  renderProducts();
+}
+
+function renderProducts() {
+  const grid = document.getElementById("grid");
+  const list = PRODUCTS.filter(p => {
+    const okCat = activeCat === "todos" || !p.category || p.category === activeCat;
+    const okSz = activeSize === "todas" || p.sizes.includes(activeSize);
+    return okCat && okSz;
+  });
+
+  grid.innerHTML = list.map((p, idx) => `
+    <article class="product-card" style="animation-delay: ${0.16 + idx * 0.1}s;" onclick="openModal(${p.id})">
+      <div class="product-img-box">
+        <img src="${p.image}" alt="${p.name}" loading="lazy" />
+      </div>
+      <div class="product-meta">
+        <h2 class="product-name">${p.name}</h2>
+        <div class="product-price">$${Number(p.price).toFixed(2)}</div>
+        <button type="button" class="product-open-btn">Ver producto</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function openModal(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  if (!p) return;
+  currentProd = p;
+  modalSlideIdx = 0;
+  qty = 1;
+  selectedSz = activeSize !== "todas" && p.sizes.includes(activeSize) ? activeSize : "S";
+
+  renderModalCarousel();
+  document.getElementById("mName").textContent = p.name;
+  document.getElementById("mPrice").textContent = `$${Number(p.price).toFixed(2)}`;
+  document.getElementById("mDesc").textContent = p.description;
+  document.getElementById("mQty").textContent = "1";
+
+  document.getElementById("mSizes").innerHTML = p.sizes.map(sz => `
+    <button type="button" class="sz-opt ${sz === selectedSz ? "selected" : ""}" onclick="pickSize('${sz}', this)">${sz}</button>
+  `).join("");
+
+  closeAll();
+  document.getElementById("productModal").classList.add("active");
+  document.getElementById("overlay").classList.add("active");
+}
+
+function pickSize(sz, btn) {
+  selectedSz = sz;
+  document.querySelectorAll("#mSizes .sz-opt").forEach(b => b.classList.remove("selected"));
+  if (btn) btn.classList.add("selected");
+}
+
+function changeQty(delta) {
+  qty = Math.max(1, qty + delta);
+  document.getElementById("mQty").textContent = String(qty);
+}
+
+function addToCart() {
+  if (!currentProd) return;
+  const found = cart.find(x => x.id === currentProd.id && x.size === selectedSz);
+  if (found) {
+    found.qty += qty;
+  } else {
+    cart.push({
+      id: currentProd.id,
+      name: currentProd.name,
+      price: Number(currentProd.price),
+      size: selectedSz,
+      qty
+    });
+  }
+  renderCart();
+  openCart();
+}
+
+function openMenu() {
+  closeAll();
+  document.getElementById("menuDrawer").classList.add("active");
+  document.getElementById("overlay").classList.add("active");
+}
+
+function openCart() {
+  closeAll();
+  document.getElementById("cartDrawer").classList.add("active");
+  document.getElementById("overlay").classList.add("active");
+}
+
+function closeAll() {
+  document.getElementById("menuDrawer").classList.remove("active");
+  document.getElementById("cartDrawer").classList.remove("active");
+  document.getElementById("productModal").classList.remove("active");
+  document.getElementById("overlay").classList.remove("active");
+}
+
+function removeCart(idx) {
+  cart.splice(idx, 1);
+  renderCart();
+}
+
+function renderCart() {
+  const list = document.getElementById("cartList");
+  const count = document.getElementById("cartCount");
+  const totalEl = document.getElementById("cartTotal");
+
+  const units = cart.reduce((acc, item) => acc + item.qty, 0);
+  count.textContent = String(units);
+
+  if (!cart.length) {
+    list.innerHTML = '<p style="font-size:12px; color:#6A5D70; margin-top:14px;">Tu carrito está vacío.</p>';
+    totalEl.textContent = "$0.00";
+    return;
+  }
+
+  let total = 0;
+  list.innerHTML = cart.map((item, idx) => {
+    const sub = item.price * item.qty;
+    total += sub;
+    return `
+      <div class="cart-item">
+        <div>
+          <div style="font-family:'Grandeurs', Georgia, serif; font-size:15px; color:#341842;">${item.name}</div>
+          <div style="font-size:11px; color:#6A5D70;">Talla ${item.size} · Cant. ${item.qty} · $${sub.toFixed(2)}</div>
+        </div>
+        <button type="button" onclick="removeCart(${idx})" style="align-self:flex-end; background:none; border:none; font-size:10.5px; text-decoration:underline; cursor:pointer; color:#6A5D70;">Quitar</button>
+      </div>
+    `;
+  }).join("");
+
+  totalEl.textContent = `$${total.toFixed(2)}`;
+}
+
+function sendWhatsApp() {
+  if (!cart.length) {
+    alert("Agrega al menos una prenda al carrito.");
+    return;
+  }
+  let total = 0;
+  const lines = cart.map(item => {
+    const sub = item.price * item.qty;
+    total += sub;
+    return `• ${item.name} (Talla ${item.size}) x${item.qty} - $${sub.toFixed(2)}`;
+  });
+  const text = `Hola Del's SHOP! Quisiera hacer el siguiente pedido:\n\n${lines.join("\n")}\n\nTotal: $${total.toFixed(2)}`;
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+renderCategories();
+renderProducts();
+renderCart();
