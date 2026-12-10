@@ -11,7 +11,8 @@ const SLIDES = [
 const CATEGORIES = [
   { slug: "faja", label: "FAJAS", img: "img/1.jpeg" },
   { slug: "bra", label: "BRAS", img: "img/42.jpeg" },
-  { slug: "body", label: "BODYS", img: "img/50.jpeg" }
+  { slug: "body", label: "BODYS", img: "img/55.jpeg" },
+  { slug: "short", label: "SHORTS", img: "img/50.jpeg" }
 ];
 
 let slideIdx = 0;
@@ -31,18 +32,22 @@ function injectCategoryCardStyles() {
     #catsSection .section-heading {
       text-align: center;
       margin-bottom: 14px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 13px;
+      font-weight: 600;
     }
     #catsSection .cat-cards-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
       padding: 0 12px;
     }
     @media (min-width: 768px) {
       #catsSection .cat-cards-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-        max-width: 960px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        max-width: 1120px;
         margin: 0 auto;
       }
     }
@@ -50,17 +55,22 @@ function injectCategoryCardStyles() {
       position: relative;
       display: block;
       width: 100%;
-      aspect-ratio: 4 / 4.3;
+      aspect-ratio: 4 / 4.4;
       padding: 0;
-      border: 2px solid transparent;
+      border: none;
+      outline: none;
       border-radius: 0;
       overflow: hidden;
       cursor: pointer;
-      background: #1a151c;
+      background: #f4f4f4;
       text-align: left;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #catsSection .cat-photo-card:hover {
+      opacity: 0.96;
     }
     #catsSection .cat-photo-card.active {
-      border-color: #341842;
+      box-shadow: inset 0 -3px 0 #ffffff;
     }
     #catsSection .cat-photo-card img {
       width: 100%;
@@ -72,7 +82,7 @@ function injectCategoryCardStyles() {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0) 100%);
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.08) 42%, rgba(0, 0, 0, 0) 100%);
       pointer-events: none;
     }
     #catsSection .cat-photo-label {
@@ -81,9 +91,9 @@ function injectCategoryCardStyles() {
       bottom: 10px;
       z-index: 2;
       color: #ffffff;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
     }
     #catsSection .cat-reset-row {
@@ -94,11 +104,11 @@ function injectCategoryCardStyles() {
       background: none;
       border: none;
       font-size: 11px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       text-decoration: underline;
       cursor: pointer;
-      color: #341842;
+      color: #222222;
     }
   `;
   document.head.appendChild(style);
@@ -256,7 +266,8 @@ function resetAll() {
 
 function renderProducts() {
   const grid = document.getElementById("grid");
-  const list = PRODUCTS.filter(p => {
+  const sourceList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
+  const list = sourceList.filter(p => {
     const prodCat = String(p.category || "").trim().toLowerCase();
     const okCat = activeCat === "todos" || prodCat === activeCat;
     const okSz = activeSize === "todas" || (Array.isArray(p.sizes) && p.sizes.includes(activeSize));
@@ -283,7 +294,8 @@ function renderProducts() {
 }
 
 function openModal(id) {
-  const p = PRODUCTS.find(x => x.id === id);
+  const sourceList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
+  const p = sourceList.find(x => x.id === id);
   if (!p) return;
   currentProd = p;
   modalSlideIdx = 0;
