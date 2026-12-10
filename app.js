@@ -8,7 +8,11 @@ const SLIDES = [
   }
 ];
 
-const CATEGORIES = [];
+const CATEGORIES = [
+  { slug: "faja", label: "Fajas" },
+  { slug: "bra", label: "Bras" },
+  { slug: "body", label: "Bodys" }
+];
 
 let slideIdx = 0;
 let modalSlideIdx = 0;
@@ -100,8 +104,28 @@ function goSlide(idx) {
   });
 }
 
+function renderMenuCategories() {
+  const menuLinks = document.getElementById("menuLinks");
+  if (!menuLinks) return;
+
+  const catButtonsHtml = CATEGORIES.map(c => `
+    <button type="button" onclick="filterCat('${c.slug}'); closeAll();">
+      ${c.label}
+    </button>
+  `).join("");
+
+  menuLinks.innerHTML = `
+    <button type="button" onclick="resetAll(); closeAll();">Todo el Catálogo</button>
+    ${catButtonsHtml}
+    <button type="button" onclick="openCart();">Carrito</button>
+  `;
+}
+
 function renderCategories() {
   const sec = document.getElementById("catsSection");
+  renderMenuCategories();
+
+  if (!sec) return;
   if (!CATEGORIES.length) {
     sec.innerHTML = "";
     return;
@@ -109,6 +133,9 @@ function renderCategories() {
   sec.innerHTML = `
     <div class="section-heading">Categorías</div>
     <div class="cat-boxes">
+      <button type="button" class="cat-box ${activeCat === "todos" ? "active" : ""}" onclick="filterCat('todos')">
+        Todos
+      </button>
       ${CATEGORIES.map(c => `
         <button type="button" class="cat-box ${activeCat === c.slug ? "active" : ""}" onclick="filterCat('${c.slug}')">
           ${c.label}
@@ -119,7 +146,7 @@ function renderCategories() {
 }
 
 function filterCat(slug) {
-  activeCat = slug;
+  activeCat = slug || "todos";
   renderCategories();
   renderProducts();
 }
@@ -142,8 +169,9 @@ function resetAll() {
 function renderProducts() {
   const grid = document.getElementById("grid");
   const list = PRODUCTS.filter(p => {
-    const okCat = activeCat === "todos" || !p.category || p.category === activeCat;
-    const okSz = activeSize === "todas" || p.sizes.includes(activeSize);
+    const prodCat = String(p.category || "").trim().toLowerCase();
+    const okCat = activeCat === "todos" || prodCat === activeCat;
+    const okSz = activeSize === "todas" || (Array.isArray(p.sizes) && p.sizes.includes(activeSize));
     return okCat && okSz;
   });
 
