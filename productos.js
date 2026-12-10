@@ -2,7 +2,7 @@ const PRODUCTS = [
   {
     id: 1,
     name: "Cinturilla clasica de velcro negra",
-    category: "",
+    category: "faja",
     price: 35,
     image: "img/1.jpeg",
     gallery: ["img/1.jpeg", "img/2.jpeg", "img/3.jpeg", "img/4.jpeg"],
@@ -12,7 +12,7 @@ const PRODUCTS = [
   {
     id: 2,
     name: "Costillero Modaking Negro",
-    category: "",
+    category: "faja",
     price: 50,
     image: "img/5.jpeg",
     gallery: ["img/5.jpeg", "img/6.jpeg", "img/7.jpeg", "img/8.jpeg", "img/9.jpeg"],
@@ -22,7 +22,7 @@ const PRODUCTS = [
   {
     id: 3,
     name: "Cinturilla clasica de velcro color beige",
-    category: "",
+    category: "faja",
     price: 0,
     image: "img/10.jpeg",
     gallery: ["img/10.jpeg", "img/11.jpeg", "img/12.jpeg"],
@@ -32,7 +32,7 @@ const PRODUCTS = [
   {
     id: 4,
     name: "Costillero Modaking Beige",
-    category: "",
+    category: "faja",
     price: 0,
     image: "img/13.jpeg",
     gallery: ["img/13.jpeg", "img/14.jpeg", "img/15.jpeg", "img/16.jpeg", "img/17.jpeg"],
@@ -42,7 +42,7 @@ const PRODUCTS = [
   {
     id: 5,
     name: "Cinturilla premium negra",
-    category: "",
+    category: "faja",
     price: 0,
     image: "img/18.jpeg",
     gallery: ["img/18.jpeg", "img/19.jpeg", "img/20.jpeg", "img/21.jpeg", "img/22.jpeg"],
@@ -52,7 +52,7 @@ const PRODUCTS = [
   {
     id: 6,
     name: "Corset moldeador alto",
-    category: "",
+    category: "faja",
     price: 30,
     image: "img/23.jpeg",
     gallery: ["img/23.jpeg", "img/24.jpeg", "img/25.jpeg", "img/26.jpeg"],
@@ -62,7 +62,7 @@ const PRODUCTS = [
   {
     id: 7,
     name: "Body corset",
-    category: "",
+    category: "body",
     price: 25,
     image: "img/27.jpeg",
     gallery: ["img/27.jpeg", "img/28.jpeg", "img/29.jpeg", "img/30.jpeg", "img/31.jpeg"],
@@ -72,7 +72,7 @@ const PRODUCTS = [
   {
     id: 8,
     name: "Cinturilla premium beige",
-    category: "",
+    category: "faja",
     price: 40,
     image: "img/32.jpeg",
     gallery: ["img/32.jpeg", "img/33.jpeg", "img/34.jpeg", "img/35.jpeg", "img/36.jpeg"],
@@ -82,7 +82,7 @@ const PRODUCTS = [
   {
     id: 9,
     name: "Body Elegance",
-    category: "",
+    category: "body",
     price: 0,
     image: "img/37.jpeg",
     gallery: ["img/37.jpeg", "img/38.jpeg", "img/39.jpeg", "img/40.jpeg"],
@@ -92,7 +92,7 @@ const PRODUCTS = [
   {
     id: 10,
     name: "Bra corrector de postura beige",
-    category: "",
+    category: "bra",
     price: 15,
     image: "img/42.jpeg",
     gallery: ["img/42.jpeg", "img/43.jpeg", "img/44.jpeg", "img/45.jpeg"],
@@ -102,7 +102,7 @@ const PRODUCTS = [
   {
     id: 11,
     name: "Bra corrector de postura color negro",
-    category: "",
+    category: "bra",
     price: 15,
     image: "img/46.jpeg",
     gallery: ["img/46.jpeg", "img/47.jpeg", "img/48.jpeg", "img/49.jpeg"],
@@ -112,7 +112,7 @@ const PRODUCTS = [
   {
     id: 12,
     name: "Short moldeador negro",
-    category: "",
+    category: "short",
     price: 20,
     image: "img/50.jpeg",
     gallery: ["img/50.jpeg", "img/51.jpeg", "img/52.jpeg", "img/53.jpeg", "img/54.jpeg"],
@@ -122,7 +122,7 @@ const PRODUCTS = [
   {
     id: 13,
     name: "Short moldeador beige",
-    category: "",
+    category: "short",
     price: 20,
     image: "img/55.jpeg",
     gallery: ["img/55.jpeg", "img/56.jpeg", "img/57.jpeg", "img/58.jpeg"],
