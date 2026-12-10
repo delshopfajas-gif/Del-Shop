@@ -89,4 +89,44 @@ const PRODUCTS = [
     description: "Body Elegance en color negro con mangas fluidas tipo capa translúcida y torso fruncido de ajuste cómodo, ideal para un estilo sofisticado y versátil.",
     sizes: ["XS", "S", "M", "L", "XL"]
   },
+  {
+    id: 10,
+    name: "Bra corrector de postura beige",
+    category: "",
+    price: 15,
+    image: "img/42.jpeg",
+    gallery: ["img/42.jpeg", "img/43.jpeg", "img/44.jpeg", "img/45.jpeg"],
+    description: "Bra corrector de postura en color beige con diseño envolvente y soporte firme para realzar el busto, moldear de forma natural y dar apoyo postural durante todo el día.",
+    sizes: ["XS", "S", "M", "L", "XL"]
+  },
+  {
+    id: 11,
+    name: "Bra corrector de postura color negro",
+    category: "",
+    price: 15,
+    image: "img/46.jpeg",
+    gallery: ["img/46.jpeg", "img/47.jpeg", "img/48.jpeg", "img/49.jpeg"],
+    description: "Bra corrector de postura en color negro con ajuste firme y diseño anatómico que ayuda a alinear la espalda, dar soporte diario y estilizar la figura con comodidad.",
+    sizes: ["XS", "S", "M", "L", "XL"]
+  },
+  {
+    id: 12,
+    name: "Short moldeador negro",
+    category: "",
+    price: 20,
+    image: "img/50.jpeg",
+    gallery: ["img/50.jpeg", "img/51.jpeg", "img/52.jpeg", "img/53.jpeg", "img/54.jpeg"],
+    description: "Short moldeador de tiro alto en color negro con tela de malla transpirable y bordes cómodos en las piernas para controlar el abdomen y estilizar la silueta.",
+    sizes: ["XS", "S", "M", "L", "XL"]
+  },
+  {
+    id: 13,
+    name: "Short moldeador beige",
+    category: "",
+    price: 20,
+    image: "img/55.jpeg",
+    gallery: ["img/55.jpeg", "img/56.jpeg", "img/57.jpeg", "img/58.jpeg"],
+    description: "Short moldeador de cintura alta en color beige con malla transpirable, control abdominal y bordes cómodos en las piernas para dar un ajuste firme y natural.",
+    sizes: ["XS", "S", "M", "L", "XL"]
+  },
 ];
