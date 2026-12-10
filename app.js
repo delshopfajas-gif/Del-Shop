@@ -9,9 +9,9 @@ const SLIDES = [
 ];
 
 const CATEGORIES = [
-  { slug: "faja", label: "Fajas" },
-  { slug: "bra", label: "Bras" },
-  { slug: "body", label: "Bodys" }
+  { slug: "faja", label: "FAJAS", img: "img/1.jpeg" },
+  { slug: "bra", label: "BRAS", img: "img/42.jpeg" },
+  { slug: "body", label: "BODYS", img: "img/50.jpeg" }
 ];
 
 let slideIdx = 0;
@@ -22,6 +22,87 @@ let currentProd = null;
 let selectedSz = "S";
 let qty = 1;
 let cart = [];
+
+function injectCategoryCardStyles() {
+  if (document.getElementById("delsCatCardStyles")) return;
+  const style = document.createElement("style");
+  style.id = "delsCatCardStyles";
+  style.textContent = `
+    #catsSection .section-heading {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    #catsSection .cat-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 0 12px;
+    }
+    @media (min-width: 768px) {
+      #catsSection .cat-cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        max-width: 960px;
+        margin: 0 auto;
+      }
+    }
+    #catsSection .cat-photo-card {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 4.3;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 0;
+      overflow: hidden;
+      cursor: pointer;
+      background: #1a151c;
+      text-align: left;
+    }
+    #catsSection .cat-photo-card.active {
+      border-color: #341842;
+    }
+    #catsSection .cat-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #catsSection .cat-photo-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+    #catsSection .cat-photo-label {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      z-index: 2;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    #catsSection .cat-reset-row {
+      text-align: center;
+      margin-top: 10px;
+    }
+    #catsSection .cat-reset-btn {
+      background: none;
+      border: none;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: underline;
+      cursor: pointer;
+      color: #341842;
+    }
+  `;
+  document.head.appendChild(style);
+}
 
 function getProductImages(prod) {
   if (!prod) return [];
@@ -122,6 +203,7 @@ function renderMenuCategories() {
 }
 
 function renderCategories() {
+  injectCategoryCardStyles();
   const sec = document.getElementById("catsSection");
   renderMenuCategories();
 
@@ -130,25 +212,31 @@ function renderCategories() {
     sec.innerHTML = "";
     return;
   }
+
   sec.innerHTML = `
     <div class="section-heading">Categorías</div>
-    <div class="cat-boxes">
-      <button type="button" class="cat-box ${activeCat === "todos" ? "active" : ""}" onclick="filterCat('todos')">
-        Todos
-      </button>
+    <div class="cat-cards-grid">
       ${CATEGORIES.map(c => `
-        <button type="button" class="cat-box ${activeCat === c.slug ? "active" : ""}" onclick="filterCat('${c.slug}')">
-          ${c.label}
+        <button type="button" class="cat-photo-card ${activeCat === c.slug ? "active" : ""}" onclick="filterCat('${c.slug}')">
+          <img src="${c.img}" alt="${c.label}" loading="lazy" />
+          <span class="cat-photo-label">${c.label}</span>
         </button>
       `).join("")}
     </div>
+    ${activeCat !== "todos" ? `
+      <div class="cat-reset-row">
+        <button type="button" class="cat-reset-btn" onclick="resetAll()">Ver todo el catálogo</button>
+      </div>
+    ` : ""}
   `;
 }
 
 function filterCat(slug) {
-  activeCat = slug || "todos";
+  activeCat = String(slug || "todos").trim().toLowerCase();
   renderCategories();
   renderProducts();
+  const gridEl = document.getElementById("grid");
+  if (gridEl) gridEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function filterSize(sz, btn) {
@@ -174,6 +262,11 @@ function renderProducts() {
     const okSz = activeSize === "todas" || (Array.isArray(p.sizes) && p.sizes.includes(activeSize));
     return okCat && okSz;
   });
+
+  if (!list.length) {
+    grid.innerHTML = '<p style="font-size:12px; color:#6A5D70; grid-column:1 / -1; text-align:center; padding:24px;">No hay productos en esta categoría o talla todavía.</p>';
+    return;
+  }
 
   grid.innerHTML = list.map((p, idx) => `
     <article class="product-card" style="animation-delay: ${0.16 + idx * 0.1}s;" onclick="openModal(${p.id})">
