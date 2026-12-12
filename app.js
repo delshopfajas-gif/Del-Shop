@@ -12,7 +12,7 @@ const SLIDES = [
 const CATEGORIES = [
   { slug: "faja", label: "FAJAS", img: "img/1.jpeg" },
   { slug: "bra", label: "BRAS", img: "img/42.jpeg" },
-  { slug: "body", label: "BODYS", img: "img/55.jpeg" },
+  { slug: "body", label: "BODYS", img: "img/28.jpeg" },
   { slug: "short", label: "SHORTS", img: "img/50.jpeg" }
 ];
 
