@@ -1,4 +1,5 @@
 const WHATSAPP_NUMBER = "50370000000";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzcY-DC4t92hMmfsNNT9ar4Dbp1Fe1QoT4Fy41K0B18xtk1TsBzGmZCS7hkjWWfSMO7/exec";
 
 const SLIDES = [
   {
@@ -11,7 +12,7 @@ const SLIDES = [
 const CATEGORIES = [
   { slug: "faja", label: "FAJAS", img: "img/1.jpeg" },
   { slug: "bra", label: "BRAS", img: "img/42.jpeg" },
-  { slug: "body", label: "BODYS", img: "img/28.jpeg" },
+  { slug: "body", label: "BODYS", img: "img/55.jpeg" },
   { slug: "short", label: "SHORTS", img: "img/50.jpeg" }
 ];
 
@@ -64,7 +65,7 @@ function injectCategoryCardStyles() {
       cursor: pointer;
       background: #f4f4f4;
       text-align: left;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.2s ease;
     }
     #catsSection .cat-photo-card:hover {
       opacity: 0.96;
@@ -110,8 +111,61 @@ function injectCategoryCardStyles() {
       cursor: pointer;
       color: #222222;
     }
+    .product-img-box {
+      position: relative;
+    }
+    .prod-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .prod-badge.soldout {
+      background: #1f1f1f;
+      color: #ffffff;
+    }
+    .prod-badge.offer {
+      background: #341842;
+      color: #ffffff;
+    }
+    .price-old {
+      text-decoration: line-through;
+      opacity: 0.55;
+      font-size: 0.88em;
+      margin-right: 6px;
+    }
+    .product-open-btn.is-soldout,
+    #mAddBtn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
   `;
   document.head.appendChild(style);
+}
+
+function getAllProducts() {
+  if (Array.isArray(window.PRODUCTS)) return window.PRODUCTS;
+  if (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) return PRODUCTS;
+  return [];
+}
+
+function getEffectivePrice(prod) {
+  if (prod && prod.isOffer && Number(prod.offerPrice) > 0) {
+    return Number(prod.offerPrice);
+  }
+  return Number(prod && prod.price ? prod.price : 0);
+}
+
+function isProductAccessory(prod) {
+  if (!prod) return false;
+  if (prod.isAccessory === true) return true;
+  if (!Array.isArray(prod.sizes) || prod.sizes.length === 0) return true;
+  return prod.sizes.length === 1 && String(prod.sizes[0]).trim() === "-";
 }
 
 function getProductImages(prod) {
@@ -195,6 +249,61 @@ function goSlide(idx) {
   });
 }
 
+function formatCatLabel(slug) {
+  const clean = String(slug || "").trim().toLowerCase();
+  const map = {
+    faja: "FAJAS",
+    bra: "BRAS",
+    body: "BODYS",
+    short: "SHORTS",
+    oferta: "OFERTAS"
+  };
+  return map[clean] || clean.toUpperCase();
+}
+
+function syncDynamicCategories(productsList, configObj) {
+  const seen = new Set();
+  const dynamicCats = [];
+  const cfgCats = (configObj && configObj.categories) || {};
+
+  productsList.forEach(p => {
+    const clean = String(p.category || "").trim().toLowerCase();
+    if (!clean || clean === "oferta" || seen.has(clean)) return;
+    seen.add(clean);
+    dynamicCats.push({
+      slug: clean,
+      label: formatCatLabel(clean),
+      img: cfgCats[clean] || p.image || ""
+    });
+  });
+
+  Object.keys(cfgCats).forEach(slug => {
+    const clean = String(slug || "").trim().toLowerCase();
+    if (!clean || clean === "oferta" || seen.has(clean)) return;
+    seen.add(clean);
+    dynamicCats.push({
+      slug: clean,
+      label: formatCatLabel(clean),
+      img: cfgCats[clean] || ""
+    });
+  });
+
+  const hasOffers = productsList.some(p => Boolean(p.isOffer));
+  if (hasOffers) {
+    const firstOffer = productsList.find(p => Boolean(p.isOffer));
+    dynamicCats.push({
+      slug: "oferta",
+      label: "OFERTAS",
+      img: cfgCats.oferta || (firstOffer ? firstOffer.image : "")
+    });
+  }
+
+  if (dynamicCats.length) {
+    CATEGORIES.length = 0;
+    dynamicCats.forEach(c => CATEGORIES.push(c));
+  }
+}
+
 function renderMenuCategories() {
   const menuLinks = document.getElementById("menuLinks");
   if (!menuLinks) return;
@@ -266,11 +375,18 @@ function resetAll() {
 
 function renderProducts() {
   const grid = document.getElementById("grid");
-  const sourceList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
+  const sourceList = getAllProducts();
+
   const list = sourceList.filter(p => {
     const prodCat = String(p.category || "").trim().toLowerCase();
-    const okCat = activeCat === "todos" || prodCat === activeCat;
-    const okSz = activeSize === "todas" || (Array.isArray(p.sizes) && p.sizes.includes(activeSize));
+    const okCat = activeCat === "todos"
+      ? true
+      : (activeCat === "oferta" ? Boolean(p.isOffer) : prodCat === activeCat);
+
+    const okSz = activeSize === "todas"
+      ? true
+      : (Array.isArray(p.sizes) && p.sizes.includes(activeSize));
+
     return okCat && okSz;
   });
 
@@ -279,38 +395,93 @@ function renderProducts() {
     return;
   }
 
-  grid.innerHTML = list.map((p, idx) => `
-    <article class="product-card" style="animation-delay: ${0.16 + idx * 0.1}s;" onclick="openModal(${p.id})">
-      <div class="product-img-box">
-        <img src="${p.image}" alt="${p.name}" loading="lazy" />
-      </div>
-      <div class="product-meta">
-        <h2 class="product-name">${p.name}</h2>
-        <div class="product-price">$${Number(p.price).toFixed(2)}</div>
-        <button type="button" class="product-open-btn">Ver producto</button>
-      </div>
-    </article>
-  `).join("");
+  grid.innerHTML = list.map((p, idx) => {
+    const soldOut = Boolean(p.isSoldOut);
+    const hasOffer = Boolean(p.isOffer) && Number(p.offerPrice) > 0;
+    const badgeHtml = soldOut
+      ? '<span class="prod-badge soldout">Agotado</span>'
+      : (hasOffer ? '<span class="prod-badge offer">Oferta</span>' : "");
+
+    const priceHtml = hasOffer
+      ? `<span class="price-old">$${Number(p.price).toFixed(2)}</span>$${Number(p.offerPrice).toFixed(2)}`
+      : `$${Number(p.price).toFixed(2)}`;
+
+    return `
+      <article class="product-card" style="animation-delay: ${0.16 + idx * 0.08}s;" onclick="openModal(${p.id})">
+        <div class="product-img-box">
+          ${badgeHtml}
+          <img src="${p.image}" alt="${p.name}" loading="lazy" />
+        </div>
+        <div class="product-meta">
+          <h2 class="product-name">${p.name}</h2>
+          <div class="product-price">${priceHtml}</div>
+          <button type="button" class="product-open-btn ${soldOut ? "is-soldout" : ""}">
+            ${soldOut ? "Agotado" : "Ver producto"}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function toggleModalSizeVisibility(show) {
+  const sizesWrap = document.getElementById("mSizes");
+  if (!sizesWrap) return;
+  sizesWrap.style.display = show ? "" : "none";
+
+  const prev = sizesWrap.previousElementSibling;
+  if (prev && /talla/i.test(prev.textContent || "")) {
+    prev.style.display = show ? "" : "none";
+  }
 }
 
 function openModal(id) {
-  const sourceList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
-  const p = sourceList.find(x => x.id === id);
+  const p = getAllProducts().find(x => x.id === id);
   if (!p) return;
   currentProd = p;
   modalSlideIdx = 0;
   qty = 1;
-  selectedSz = activeSize !== "todas" && p.sizes.includes(activeSize) ? activeSize : "S";
+
+  const accessory = isProductAccessory(p);
+  const availSizes = accessory ? [] : (Array.isArray(p.sizes) ? p.sizes : []);
+  selectedSz = accessory
+    ? ""
+    : (activeSize !== "todas" && availSizes.includes(activeSize) ? activeSize : (availSizes[0] || ""));
 
   renderModalCarousel();
   document.getElementById("mName").textContent = p.name;
-  document.getElementById("mPrice").textContent = `$${Number(p.price).toFixed(2)}`;
+
+  const priceEl = document.getElementById("mPrice");
+  if (p.isOffer && Number(p.offerPrice) > 0) {
+    priceEl.innerHTML = `<span class="price-old">$${Number(p.price).toFixed(2)}</span>$${Number(p.offerPrice).toFixed(2)}`;
+  } else {
+    priceEl.textContent = `$${Number(p.price).toFixed(2)}`;
+  }
+
   document.getElementById("mDesc").textContent = p.description;
   document.getElementById("mQty").textContent = "1";
 
-  document.getElementById("mSizes").innerHTML = p.sizes.map(sz => `
-    <button type="button" class="sz-opt ${sz === selectedSz ? "selected" : ""}" onclick="pickSize('${sz}', this)">${sz}</button>
-  `).join("");
+  const sizesEl = document.getElementById("mSizes");
+  if (accessory) {
+    sizesEl.innerHTML = "";
+    toggleModalSizeVisibility(false);
+  } else {
+    toggleModalSizeVisibility(true);
+    sizesEl.innerHTML = availSizes.map(sz => `
+      <button type="button" class="sz-opt ${sz === selectedSz ? "selected" : ""}" onclick="pickSize('${sz}', this)">${sz}</button>
+    `).join("");
+  }
+
+  const addBtn = document.getElementById("mAddBtn") || document.querySelector("#productModal .add-btn, #productModal button[onclick*='addToCart']");
+  if (addBtn) {
+    if (p.isSoldOut) {
+      addBtn.disabled = true;
+      addBtn.textContent = "Producto Agotado";
+    } else {
+      addBtn.disabled = false;
+      addBtn.textContent = "Agregar al carrito";
+    }
+  }
 
   closeAll();
   document.getElementById("productModal").classList.add("active");
@@ -329,16 +500,19 @@ function changeQty(delta) {
 }
 
 function addToCart() {
-  if (!currentProd) return;
-  const found = cart.find(x => x.id === currentProd.id && x.size === selectedSz);
+  if (!currentProd || currentProd.isSoldOut) return;
+  const unitPrice = getEffectivePrice(currentProd);
+  const itemSize = isProductAccessory(currentProd) ? "" : selectedSz;
+
+  const found = cart.find(x => x.id === currentProd.id && x.size === itemSize);
   if (found) {
     found.qty += qty;
   } else {
     cart.push({
       id: currentProd.id,
       name: currentProd.name,
-      price: Number(currentProd.price),
-      size: selectedSz,
+      price: unitPrice,
+      size: itemSize,
       qty
     });
   }
@@ -388,11 +562,12 @@ function renderCart() {
   list.innerHTML = cart.map((item, idx) => {
     const sub = item.price * item.qty;
     total += sub;
+    const sizeText = item.size ? `Talla ${item.size} · ` : "";
     return `
       <div class="cart-item">
         <div>
           <div style="font-family:'Grandeurs', Georgia, serif; font-size:15px; color:#341842;">${item.name}</div>
-          <div style="font-size:11px; color:#6A5D70;">Talla ${item.size} · Cant. ${item.qty} · $${sub.toFixed(2)}</div>
+          <div style="font-size:11px; color:#6A5D70;">${sizeText}Cant. ${item.qty} · $${sub.toFixed(2)}</div>
         </div>
         <button type="button" onclick="removeCart(${idx})" style="align-self:flex-end; background:none; border:none; font-size:10.5px; text-decoration:underline; cursor:pointer; color:#6A5D70;">Quitar</button>
       </div>
@@ -411,13 +586,39 @@ function sendWhatsApp() {
   const lines = cart.map(item => {
     const sub = item.price * item.qty;
     total += sub;
-    return `• ${item.name} (Talla ${item.size}) x${item.qty} - $${sub.toFixed(2)}`;
+    const sizeLabel = item.size ? ` (Talla ${item.size})` : "";
+    return `• ${item.name}${sizeLabel} x${item.qty} - $${sub.toFixed(2)}`;
   });
   const text = `Hola Del's SHOP! Quisiera hacer el siguiente pedido:\n\n${lines.join("\n")}\n\nTotal: $${total.toFixed(2)}`;
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-renderCategories();
-renderProducts();
-renderCart();
+async function loadFromAppsScript() {
+  renderCategories();
+  renderProducts();
+  renderCart();
+
+  if (!APPS_SCRIPT_URL) return;
+
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?_t=${Date.now()}`, { cache: "no-store" });
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.products)) return;
+
+    window.PRODUCTS = data.products;
+
+    if (data.config && data.config.banner_img) {
+      SLIDES[0].img = data.config.banner_img;
+      goSlide(0);
+    }
+
+    syncDynamicCategories(data.products, data.config || {});
+    renderCategories();
+    renderProducts();
+  } catch (err) {
+    console.warn("No se pudo conectar con Google Sheets (Apps Script):", err);
+  }
+}
+
+loadFromAppsScript();
