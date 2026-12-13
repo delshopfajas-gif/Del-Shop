@@ -1,4 +1,4 @@
-const WHATSAPP_NUMBER = "50370000000";
+const WHATSAPP_NUMBER = "50369351467";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzcY-DC4t92hMmfsNNT9ar4Dbp1Fe1QoT4Fy41K0B18xtk1TsBzGmZCS7hkjWWfSMO7/exec";
 
 const SLIDES = [
@@ -154,6 +154,16 @@ function getAllProducts() {
   return [];
 }
 
+function fixDriveUrl(rawUrl) {
+  const val = String(rawUrl || "").trim();
+  if (!val || val === "-") return "";
+  const m1 = val.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (m1 && m1[1]) return `https://lh3.googleusercontent.com/d/${m1[1]}`;
+  const m2 = val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (val.includes("drive.google.com") && m2 && m2[1]) return `https://lh3.googleusercontent.com/d/${m2[1]}`;
+  return val;
+}
+
 function getEffectivePrice(prod) {
   if (prod && prod.isOffer && Number(prod.offerPrice) > 0) {
     return Number(prod.offerPrice);
@@ -170,8 +180,11 @@ function isProductAccessory(prod) {
 
 function getProductImages(prod) {
   if (!prod) return [];
-  if (Array.isArray(prod.gallery) && prod.gallery.length) return prod.gallery;
-  return prod.image ? [prod.image] : [];
+  if (Array.isArray(prod.gallery) && prod.gallery.length) {
+    return prod.gallery.map(fixDriveUrl).filter(Boolean);
+  }
+  const single = fixDriveUrl(prod.image);
+  return single ? [single] : [];
 }
 
 function renderModalCarousel() {
@@ -231,7 +244,7 @@ function goSlide(idx) {
   if (s.mode === "logo") {
     carouselEl.classList.remove("slide-fajas");
     logoEl.style.display = "block";
-    if (s.img) logoEl.src = s.img;
+    if (s.img) logoEl.src = fixDriveUrl(s.img);
     phraseEl.style.display = "none";
   } else {
     carouselEl.classList.add("slide-fajas");
@@ -273,7 +286,7 @@ function syncDynamicCategories(productsList, configObj) {
     dynamicCats.push({
       slug: clean,
       label: formatCatLabel(clean),
-      img: cfgCats[clean] || p.image || ""
+      img: fixDriveUrl(cfgCats[clean] || p.image || "")
     });
   });
 
@@ -284,7 +297,7 @@ function syncDynamicCategories(productsList, configObj) {
     dynamicCats.push({
       slug: clean,
       label: formatCatLabel(clean),
-      img: cfgCats[clean] || ""
+      img: fixDriveUrl(cfgCats[clean] || "")
     });
   });
 
@@ -294,7 +307,7 @@ function syncDynamicCategories(productsList, configObj) {
     dynamicCats.push({
       slug: "oferta",
       label: "OFERTAS",
-      img: cfgCats.oferta || (firstOffer ? firstOffer.image : "")
+      img: fixDriveUrl(cfgCats.oferta || (firstOffer ? firstOffer.image : ""))
     });
   }
 
@@ -337,7 +350,7 @@ function renderCategories() {
     <div class="cat-cards-grid">
       ${CATEGORIES.map(c => `
         <button type="button" class="cat-photo-card ${activeCat === c.slug ? "active" : ""}" onclick="filterCat('${c.slug}')">
-          <img src="${c.img}" alt="${c.label}" loading="lazy" />
+          <img src="${fixDriveUrl(c.img)}" alt="${c.label}" loading="lazy" />
           <span class="cat-photo-label">${c.label}</span>
         </button>
       `).join("")}
@@ -406,11 +419,13 @@ function renderProducts() {
       ? `<span class="price-old">$${Number(p.price).toFixed(2)}</span>$${Number(p.offerPrice).toFixed(2)}`
       : `$${Number(p.price).toFixed(2)}`;
 
+    const cardImg = fixDriveUrl(p.image);
+
     return `
       <article class="product-card" style="animation-delay: ${0.16 + idx * 0.08}s;" onclick="openModal(${p.id})">
         <div class="product-img-box">
           ${badgeHtml}
-          <img src="${p.image}" alt="${p.name}" loading="lazy" />
+          <img src="${cardImg}" alt="${p.name}" loading="lazy" />
         </div>
         <div class="product-meta">
           <h2 class="product-name">${p.name}</h2>
@@ -605,6 +620,24 @@ async function loadFromAppsScript() {
     const res = await fetch(`${APPS_SCRIPT_URL}?_t=${Date.now()}`, { cache: "no-store" });
     const data = await res.json();
     if (!data || !data.ok || !Array.isArray(data.products)) return;
+
+    data.products.forEach(p => {
+      p.image = fixDriveUrl(p.image);
+      if (Array.isArray(p.gallery)) {
+        p.gallery = p.gallery.map(fixDriveUrl).filter(Boolean);
+      }
+    });
+
+    if (data.config) {
+      if (data.config.banner_img) {
+        data.config.banner_img = fixDriveUrl(data.config.banner_img);
+      }
+      if (data.config.categories) {
+        Object.keys(data.config.categories).forEach(k => {
+          data.config.categories[k] = fixDriveUrl(data.config.categories[k]);
+        });
+      }
+    }
 
     window.PRODUCTS = data.products;
 
